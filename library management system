@@ -1,0 +1,291 @@
+/*
+    Library Management System
+    --------------------------
+    Objective:
+    To develop a Library Management System that efficiently manages
+    books, members, and borrowing records using object-oriented programming.
+
+    Key Features:
+    1. Classes for Book and Member details.
+    2. Book issue and return functionality.
+    3. Search functionality by title or author.
+
+    Language: C++
+*/
+
+#include <iostream>
+#include <vector>
+#include <string>
+#include <limits>
+using namespace std;
+
+// ---------------------- Book Class ----------------------
+class Book {
+public:
+    int bookId;
+    string title;
+    string author;
+    bool isIssued;
+
+    Book(int id, string t, string a) {
+        bookId = id;
+        title = t;
+        author = a;
+        isIssued = false;
+    }
+
+    void display() const {
+        cout << bookId << "\t" << title << "\t\t" << author
+             << "\t\t" << (isIssued ? "Issued" : "Available") << endl;
+    }
+};
+
+// ---------------------- Member Class ----------------------
+class Member {
+public:
+    int memberId;
+    string name;
+    vector<int> issuedBookIds; // stores bookId(s) currently borrowed
+
+    Member(int id, string n) {
+        memberId = id;
+        name = n;
+    }
+
+    void display() const {
+        cout << memberId << "\t" << name << "\t\tBooks Issued: " << issuedBookIds.size() << endl;
+    }
+};
+
+// ---------------------- Library Class ----------------------
+class Library {
+private:
+    vector<Book> books;
+    vector<Member> members;
+
+public:
+    // ---------- Add Book ----------
+    void addBook() {
+        int id;
+        string title, author;
+        cout << "\nEnter Book ID: ";
+        cin >> id;
+        cout << "Enter Book Title: ";
+        cin.ignore();
+        getline(cin, title);
+        cout << "Enter Author Name: ";
+        getline(cin, author);
+
+        books.push_back(Book(id, title, author));
+        cout << "Book added successfully!\n";
+    }
+
+    // ---------- Add Member ----------
+    void addMember() {
+        int id;
+        string name;
+        cout << "\nEnter Member ID: ";
+        cin >> id;
+        cout << "Enter Member Name: ";
+        cin.ignore();
+        getline(cin, name);
+
+        members.push_back(Member(id, name));
+        cout << "Member added successfully!\n";
+    }
+
+    // ---------- Display All Books ----------
+    void displayBooks() const {
+        if (books.empty()) {
+            cout << "\nNo books available in the library.\n";
+            return;
+        }
+        cout << "\nID\tTitle\t\tAuthor\t\tStatus\n";
+        cout << "---------------------------------------------------------\n";
+        for (const auto &b : books) {
+            b.display();
+        }
+    }
+
+    // ---------- Display All Members ----------
+    void displayMembers() const {
+        if (members.empty()) {
+            cout << "\nNo members registered.\n";
+            return;
+        }
+        cout << "\nID\tName\t\tDetails\n";
+        cout << "---------------------------------------------------------\n";
+        for (const auto &m : members) {
+            m.display();
+        }
+    }
+
+    // ---------- Find Book by ID ----------
+    Book* findBookById(int id) {
+        for (auto &b : books) {
+            if (b.bookId == id) return &b;
+        }
+        return nullptr;
+    }
+
+    // ---------- Find Member by ID ----------
+    Member* findMemberById(int id) {
+        for (auto &m : members) {
+            if (m.memberId == id) return &m;
+        }
+        return nullptr;
+    }
+
+    // ---------- Issue Book ----------
+    void issueBook() {
+        int bookId, memberId;
+        cout << "\nEnter Book ID to issue: ";
+        cin >> bookId;
+        cout << "Enter Member ID: ";
+        cin >> memberId;
+
+        Book* book = findBookById(bookId);
+        Member* member = findMemberById(memberId);
+
+        if (book == nullptr) {
+            cout << "Book not found!\n";
+            return;
+        }
+        if (member == nullptr) {
+            cout << "Member not found!\n";
+            return;
+        }
+        if (book->isIssued) {
+            cout << "Sorry, this book is already issued.\n";
+            return;
+        }
+
+        book->isIssued = true;
+        member->issuedBookIds.push_back(bookId);
+        cout << "Book \"" << book->title << "\" issued to " << member->name << " successfully!\n";
+    }
+
+    // ---------- Return Book ----------
+    void returnBook() {
+        int bookId, memberId;
+        cout << "\nEnter Book ID to return: ";
+        cin >> bookId;
+        cout << "Enter Member ID: ";
+        cin >> memberId;
+
+        Book* book = findBookById(bookId);
+        Member* member = findMemberById(memberId);
+
+        if (book == nullptr) {
+            cout << "Book not found!\n";
+            return;
+        }
+        if (member == nullptr) {
+            cout << "Member not found!\n";
+            return;
+        }
+
+        bool found = false;
+        for (size_t i = 0; i < member->issuedBookIds.size(); i++) {
+            if (member->issuedBookIds[i] == bookId) {
+                member->issuedBookIds.erase(member->issuedBookIds.begin() + i);
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            cout << "This member has not issued this book.\n";
+            return;
+        }
+
+        book->isIssued = false;
+        cout << "Book \"" << book->title << "\" returned successfully!\n";
+    }
+
+    // ---------- Search by Title or Author ----------
+    void searchBook() {
+        int choice;
+        string keyword;
+        cout << "\nSearch by:\n1. Title\n2. Author\nEnter choice: ";
+        cin >> choice;
+        cout << "Enter search keyword: ";
+        cin.ignore();
+        getline(cin, keyword);
+
+        bool found = false;
+        cout << "\nSearch Results:\n";
+        cout << "ID\tTitle\t\tAuthor\t\tStatus\n";
+        cout << "---------------------------------------------------------\n";
+
+        for (const auto &b : books) {
+            if (choice == 1 && b.title.find(keyword) != string::npos) {
+                b.display();
+                found = true;
+            } else if (choice == 2 && b.author.find(keyword) != string::npos) {
+                b.display();
+                found = true;
+            }
+        }
+
+        if (!found) {
+            cout << "No matching book found.\n";
+        }
+    }
+};
+
+// ---------------------- Main Menu ----------------------
+void showMenu() {
+    cout << "\n===== Library Management System =====\n";
+    cout << "1. Add Book\n";
+    cout << "2. Add Member\n";
+    cout << "3. Display All Books\n";
+    cout << "4. Display All Members\n";
+    cout << "5. Issue Book\n";
+    cout << "6. Return Book\n";
+    cout << "7. Search Book (by Title/Author)\n";
+    cout << "8. Exit\n";
+    cout << "Enter your choice: ";
+}
+
+int main() {
+    Library library;
+    int choice;
+
+    do {
+        showMenu();
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                library.addBook();
+                break;
+            case 2:
+                library.addMember();
+                break;
+            case 3:
+                library.displayBooks();
+                break;
+            case 4:
+                library.displayMembers();
+                break;
+            case 5:
+                library.issueBook();
+                break;
+            case 6:
+                library.returnBook();
+                break;
+            case 7:
+                library.searchBook();
+                break;
+            case 8:
+                cout << "\nExiting program... Thank you!\n";
+                break;
+            default:
+                cout << "\nInvalid choice! Please try again.\n";
+        }
+
+    } while (choice != 8);
+
+    return 0;
+}
